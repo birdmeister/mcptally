@@ -1,0 +1,21 @@
+name: Latest dependencies
+# The MCP SDK marks its middleware API as provisional, and the OpenTelemetry packages
+# move quickly. This runs the tests against the newest of everything once a week, so a
+# breaking release shows up here and not in an issue from a user.
+# A failed scheduled run mails whoever last edited this file.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --upgrade
+      - name: Versions under test
+        run: uv pip list | grep -iE "^(mcp|mcp-types|opentelemetry)"
+      - run: uv run pytest -q

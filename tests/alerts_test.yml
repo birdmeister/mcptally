@@ -1,0 +1,89 @@
+# promtool unit tests for examples/alerts.yml (run by tests/test_alerts.py).
+rule_files:
+  - /rules/alerts.yml
+evaluation_interval: 1m
+
+tests:
+  - name: many calls with many errors fire
+    interval: 1m
+    input_series:
+      - series: 'mcp_calls_total{gen_ai_tool_name="search"}'
+        values: "0+10x60"
+      - series: 'mcp_calls_total{gen_ai_tool_name="search",error_type="tool_error"}'
+        values: "0+2x60"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: McpErrorRateHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "More than 5% of MCP tool calls end in an error (15 min)"
+              description: "See the error panels of the mcptally dashboard. A tool that returns isError counts as an error."
+
+  - name: a few calls with a high error share do not fire (the minimum-calls guard)
+    interval: 1m
+    input_series:
+      - series: 'mcp_calls_total{gen_ai_tool_name="search"}'
+        values: "0+1x60"
+      - series: 'mcp_calls_total{gen_ai_tool_name="search",error_type="tool_error"}'
+        values: "0+1x60"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: McpErrorRateHigh
+        exp_alerts: []
+
+  - name: slow calls in volume fire
+    interval: 1m
+    input_series:
+      - series: 'mcp_duration_milliseconds_bucket{le="1000"}'
+        values: "0x60"
+      - series: 'mcp_duration_milliseconds_bucket{le="10000"}'
+        values: "0+10x60"
+      - series: 'mcp_duration_milliseconds_bucket{le="+Inf"}'
+        values: "0+10x60"
+      - series: "mcp_duration_milliseconds_count"
+        values: "0+10x60"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: McpLatencyHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "MCP p95 latency above 5 s (15 min)"
+
+  - name: two slow calls do not fire (a p95 over two calls is the slowest call)
+    interval: 1m
+    input_series:
+      - series: 'mcp_duration_milliseconds_bucket{le="1000"}'
+        values: "0x60"
+      - series: 'mcp_duration_milliseconds_bucket{le="10000"}'
+        values: "0+1x60"
+      - series: 'mcp_duration_milliseconds_bucket{le="+Inf"}'
+        values: "0+1x60"
+      - series: "mcp_duration_milliseconds_count"
+        values: "0+1x60"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: McpLatencyHigh
+        exp_alerts: []
+
+  - name: a missing collector fires after ten minutes, not before
+    interval: 1m
+    input_series:
+      - series: 'up{job="otel-collector"}'
+        values: "1x5 0x40"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: McpCollectorDown
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: McpCollectorDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: otel-collector
+            exp_annotations:
+              summary: "The OpenTelemetry Collector is not being scraped"
+              description: "Without it there are no MCP metrics, and the rules above cannot fire."

@@ -1,0 +1,48 @@
+# Example Prometheus alert rules for the metrics mcptally produces.
+#
+# Copy what you need. Two things to adapt:
+#   - the job name in McpCollectorDown (`otel-collector` in examples/prometheus.yml);
+#   - the thresholds, which are starting points and not measured for your server.
+#
+# ⚠️ Each rule that divides or takes a quantile only fires above MIN_CALLS calls in
+# the window. A percentage over a handful of calls is not a percentage (one error in
+# two calls is 50%), and a p95 over two calls is simply the slowest call. Without the
+# guard a quiet night pages you for nothing.
+groups:
+  - name: mcp
+    rules:
+      - alert: McpErrorRateHigh
+        expr: |
+          sum(rate(mcp_calls_total{error_type!=""}[15m]))
+            / sum(rate(mcp_calls_total[15m])) > 0.05
+            and
+          sum(increase(mcp_calls_total[15m])) > 30
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of MCP tool calls end in an error (15 min)"
+          description: "See the error panels of the mcptally dashboard. A tool that returns isError counts as an error."
+
+      - alert: McpLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(mcp_duration_milliseconds_bucket[15m]))) > 5000
+            and
+          sum(increase(mcp_duration_milliseconds_count[15m])) > 30
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MCP p95 latency above 5 s (15 min)"
+
+      # Deliberately no "no calls for an hour" rule: a quiet night is normal, and
+      # `increase(...) == 0` on a process counter reads a restart as silence. What
+      # does work is knowing the collector is there.
+      - alert: McpCollectorDown
+        expr: up{job="otel-collector"} == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The OpenTelemetry Collector is not being scraped"
+          description: "Without it there are no MCP metrics, and the rules above cannot fire."

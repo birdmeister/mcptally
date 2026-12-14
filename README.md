@@ -1,5 +1,10 @@
 # mcptally
 
+[![PyPI](https://img.shields.io/pypi/v/mcptally)](https://pypi.org/project/mcptally/)
+[![Python](https://img.shields.io/pypi/pyversions/mcptally)](https://pypi.org/project/mcptally/)
+[![CI](https://github.com/birdmeister/mcptally/actions/workflows/ci.yml/badge.svg)](https://github.com/birdmeister/mcptally/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Privacy-first usage metrics for MCP servers, on OpenTelemetry, Prometheus and Grafana.
 
 mcptally counts the tool calls of your [MCP](https://modelcontextprotocol.io) server: per tool,
@@ -74,6 +79,13 @@ uv run python examples/client.py 15   # 15 minutes of generated traffic, as diff
 Open Grafana on <http://localhost:3000> and pick the dashboard "MCP usage (mcptally)". Metrics
 appear after about 30 seconds. `examples/client.py` without an argument sends a single call.
 
+### Alerts
+
+[`examples/alerts.yml`](examples/alerts.yml) has example Prometheus rules: error rate, p95
+latency and a missing collector. The first two only fire above a minimum number of calls in
+the window, because a percentage over a handful of calls is not a percentage. They have unit
+tests with `promtool` (`tests/alerts_test.yml`).
+
 ## What is exported
 
 Only `tools/call` server spans, and on them only:
@@ -122,9 +134,13 @@ your own provider.
 
 ```bash
 uv sync
-uv run pytest        # the collector test needs Docker, and is skipped without it
+uv run pytest        # the collector and alert tests need Docker, and are skipped without it
 uv run ruff check . && uv run ruff format --check .
 ```
+
+## Used by
+
+See [`USERS.md`](USERS.md). Using it? Add yourself with a pull request.
 
 ## License
 

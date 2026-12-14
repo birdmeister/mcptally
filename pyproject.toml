@@ -1,6 +1,6 @@
 [project]
 name = "mcptally"
-version = "0.1.1"
+version = "0.1.2"
 description = "Privacy-first usage metrics for MCP servers, on OpenTelemetry, Prometheus and Grafana"
 readme = "README.md"
 license = "MIT"
@@ -18,6 +18,12 @@ dependencies = [
     "opentelemetry-sdk>=1.28",
     "opentelemetry-exporter-otlp-proto-http>=1.28",
 ]
+
+[project.urls]
+Homepage = "https://github.com/birdmeister/mcptally"
+Repository = "https://github.com/birdmeister/mcptally"
+Issues = "https://github.com/birdmeister/mcptally/issues"
+Changelog = "https://github.com/birdmeister/mcptally/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3"]

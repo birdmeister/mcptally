@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.2
+
+- README: dashboard screenshot, badges, example alert rules and a list of users (`USERS.md`).
+- Example alert rules (`examples/alerts.yml`) with promtool unit tests. They only fire above
+  a minimum number of calls in the window.
+- Collector config and docs use the connector name `span_metrics` (the alias `spanmetrics`
+  is deprecated and logged a warning). The metrics are identical.
+- A dashboard in the format grafana.com accepts (`grafana-com/mcptally.json`).
+- CI runs the tests against the newest dependencies once a week; Dependabot, `SECURITY.md`.
+- Project links on PyPI.
+
+## 0.1.1
+
+- Ship `py.typed` and type `Tally.middleware()` as the SDK's `ServerMiddleware`, so type
+  checkers accept `MCPServer(middleware=[tally.middleware()])`.
+
+## 0.1.0
+
+- First release: `Tally` middleware and allowlist exporter for the MCP Python SDK, an
+  OpenTelemetry Collector config with a second allowlist layer, a Grafana dashboard and a
+  local example stack.
