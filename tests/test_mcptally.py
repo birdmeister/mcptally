@@ -148,6 +148,29 @@ class TestARealCall:
 
 
 class TestClosedSets:
+    @pytest.mark.parametrize(
+        ("source", "value", "label"),
+        [
+            ("headers", "Windsurf", "windsurf"),
+            ("headers", "windsurf-client", "windsurf"),
+            ("headers", "Visual Studio Code", "vscode"),
+            ("headers", "vscode", "vscode"),
+            ("headers", "Zed", "zed"),
+            ("headers", "Gemini CLI", "gemini"),
+            ("headers", "gemini-cli", "gemini"),
+            ("headers", "gemini-cli-mcp-client", "gemini"),
+            ("headers", "goose-app", "goose"),
+            ("client_info", "Goose", "goose"),
+        ],
+    )
+    def test_recognises_more_mcp_clients(self, source: str, value: str, label: str) -> None:
+        call = (
+            ToolCall("search", headers={"signature-agent": value})
+            if source == "headers"
+            else ToolCall("search", client_info_name=value)
+        )
+        assert TALLY.client_label(call) == label
+
     def test_a_value_outside_its_set_becomes_other(self) -> None:
         tally = Tally(
             "s",
