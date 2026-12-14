@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Recognise Windsurf, VS Code, Zed, Gemini CLI and Goose MCP client markers.
+
 ## 0.1.4
 
 - `mcptally.__version__` reported 0.1.2 in 0.1.3; it now matches the package version, and a
