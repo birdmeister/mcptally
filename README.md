@@ -60,6 +60,8 @@ tally.start(version="1.4.0")  # needs OTEL_EXPORTER_OTLP_ENDPOINT, e.g. http://o
 
 Then run the collector with [`collector/config.yml`](collector/config.yml), let Prometheus scrape
 it on port 8889, and import [`dashboards/mcptally.json`](dashboards/mcptally.json) into Grafana.
+([`grafana-com/mcptally.json`](grafana-com/mcptally.json) is the same dashboard in the format
+grafana.com accepts; `scripts/make_grafana_com_dashboard.py` regenerates it.)
 
 ### Try it locally
 
