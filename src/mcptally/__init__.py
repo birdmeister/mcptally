@@ -13,4 +13,4 @@ from mcptally.core import (
 )
 
 __all__ = ["DEFAULT_CLIENTS", "OTHER", "AllowlistExporter", "Tally", "ToolCall"]
-__version__ = "0.1.2"
+__version__ = "0.1.4"
