@@ -6,7 +6,7 @@
 # counts.
 #
 # Added a dimension in your Tally? Add `mcptally.<name>` under
-# connectors.spanmetrics.dimensions below. The allowlist regex already admits
+# connectors.span_metrics.dimensions below. The allowlist regex already admits
 # any `mcptally.*` attribute.
 receivers:
   otlp:
@@ -50,7 +50,7 @@ processors:
         - span.attributes["mcp.method.name"] != "tools/call"
 
 connectors:
-  spanmetrics:
+  span_metrics:
     namespace: mcp
     histogram:
       explicit:
@@ -78,7 +78,7 @@ service:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, filter/tool_calls_only, transform/allowlist]
-      exporters: [spanmetrics]
+      exporters: [span_metrics]
     metrics:
-      receivers: [spanmetrics]
+      receivers: [span_metrics]
       exporters: [prometheus]

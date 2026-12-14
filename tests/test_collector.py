@@ -3,7 +3,7 @@ be gone after the collector.
 
 Runs the REAL collector (Docker, the image of examples/docker-compose.yml) with
 the processors of collector/config.yml and a file exporter instead of
-spanmetrics. Skipped without Docker.
+span_metrics. Skipped without Docker.
 """
 
 from __future__ import annotations
@@ -169,12 +169,12 @@ def test_a_leaked_attribute_is_gone_after_the_collector(tmp_path: Path) -> None:
 
 def test_spans_become_metrics_and_nothing_else() -> None:
     pipes = COLLECTOR["service"]["pipelines"]
-    assert pipes["traces"]["exporters"] == ["spanmetrics"]
+    assert pipes["traces"]["exporters"] == ["span_metrics"]
     assert pipes["traces"]["processors"][-1] == "transform/allowlist"
-    assert pipes["metrics"]["receivers"] == ["spanmetrics"]
+    assert pipes["metrics"]["receivers"] == ["span_metrics"]
 
 
 def test_every_metric_dimension_is_an_allowed_attribute() -> None:
-    dims = {d["name"] for d in COLLECTOR["connectors"]["spanmetrics"]["dimensions"]}
+    dims = {d["name"] for d in COLLECTOR["connectors"]["span_metrics"]["dimensions"]}
     for dim in dims:
         assert dim in CORE_ATTRIBUTES or dim.startswith("mcptally."), dim

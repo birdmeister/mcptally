@@ -103,7 +103,7 @@ values of letters, digits, `_`, `.` and `-`.
 | `DEPLOYMENT_ENVIRONMENT` | `deployment.environment.name`, default `production` |
 | `Tally(clients=...)` | Your own `(marker, label)` rules; the first marker found in the User-Agent, Signature-Agent or clientInfo name wins |
 
-A new dimension also needs a line under `connectors.spanmetrics.dimensions` in the collector
+A new dimension also needs a line under `connectors.span_metrics.dimensions` in the collector
 config, or it will not become a Prometheus label.
 
 `start()` installs a global tracer provider, or, if your application already set an SDK tracer
