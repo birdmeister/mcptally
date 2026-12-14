@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - PyPI classifiers for the supported Python versions, the licence and `py.typed`, so the
   "Python" badge in the README shows the versions.
