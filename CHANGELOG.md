@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- `mcptally.__version__` reported 0.1.2 in 0.1.3; it now matches the package version, and a
+  test keeps the two equal.
+
 ## 0.1.3
 
 - PyPI classifiers for the supported Python versions, the licence and `py.typed`, so the
