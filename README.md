@@ -11,6 +11,12 @@ It is a thin layer over what you may already run: the MCP Python SDK emits an Op
 per message, mcptally labels and filters those spans, an OpenTelemetry Collector turns them into
 Prometheus metrics, and a Grafana dashboard shows them. No new database, no SaaS.
 
+![The mcptally Grafana dashboard: calls, errors, latency and clients per tool](https://raw.githubusercontent.com/birdmeister/mcptally/main/docs/dashboard.png)
+
+*The dashboard in [`dashboards/mcptally.json`](dashboards/mcptally.json), fed by
+[`examples/server.py`](examples/server.py) with generated traffic from
+[`examples/client.py`](examples/client.py).*
+
 ## Why
 
 - **Know who uses your server.** A stateless HTTP server rarely sees the `initialize` handshake in
@@ -60,11 +66,11 @@ it on port 8889, and import [`dashboards/mcptally.json`](dashboards/mcptally.jso
 ```bash
 docker compose -f examples/docker-compose.yml up -d
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 uv run python examples/server.py
-uv run python examples/client.py
+uv run python examples/client.py 15   # 15 minutes of generated traffic, as different clients
 ```
 
 Open Grafana on <http://localhost:3000> and pick the dashboard "MCP usage (mcptally)". Metrics
-appear after about 30 seconds.
+appear after about 30 seconds. `examples/client.py` without an argument sends a single call.
 
 ## What is exported
 

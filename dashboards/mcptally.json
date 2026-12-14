@@ -47,7 +47,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Tool calls per day",
+      "title": "Tool calls (rolling 24 h)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -103,10 +103,20 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
         "overrides": []
       },
       "options": {
+        "text": {
+          "valueSize": 22,
+          "titleSize": 14
+        },
+        "minVizHeight": 24,
         "orientation": "horizontal",
         "displayMode": "basic"
       }
@@ -313,10 +323,20 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
         "overrides": []
       },
       "options": {
+        "text": {
+          "valueSize": 22,
+          "titleSize": 14
+        },
+        "minVizHeight": 24,
         "orientation": "horizontal",
         "displayMode": "basic"
       },

@@ -1,6 +1,8 @@
 """A minimal MCP server with mcptally. Run: uv run python examples/server.py"""
 
+import asyncio
 import os
+import random
 
 import uvicorn
 from mcp.server.mcpserver import MCPServer
@@ -11,7 +13,7 @@ from mcptally import Tally, ToolCall
 
 def describe(call: ToolCall) -> dict[str, str]:
     """Read the arguments to pick a category. The query itself is never stored."""
-    query = str(call.arguments.get("query", ""))
+    query = str(call.arguments.get("query", call.arguments.get("id", "")))
     if query.isdigit():
         return {"category": "barcode"}
     return {"category": "short" if len(query.split()) <= 2 else "long"}
@@ -26,15 +28,19 @@ server = MCPServer("example", middleware=[tally.middleware()])
 
 
 @server.tool()
-def search(query: str) -> str:
+async def search(query: str) -> str:
     """Pretend to search."""
+    await asyncio.sleep(random.uniform(0.02, 0.35))
     return f"3 results for {query!r}"
 
 
 @server.tool()
-def fail(query: str) -> str:
-    """Always fails, to show errors on the dashboard."""
-    raise ValueError("this message never reaches the dashboard")
+async def fetch(id: str) -> str:
+    """Pretend to fetch one item; some ids do not exist."""
+    await asyncio.sleep(random.uniform(0.01, 0.12))
+    if id.endswith("missing"):
+        raise ValueError("this message never reaches the dashboard")
+    return f"item {id!r}"
 
 
 if __name__ == "__main__":
