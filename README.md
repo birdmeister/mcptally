@@ -138,6 +138,12 @@ uv run pytest        # the collector and alert tests need Docker, and are skippe
 uv run ruff check . && uv run ruff format --check .
 ```
 
+## Contributing
+
+Issues and pull requests are welcome, especially client markers for MCP clients that are not
+in `DEFAULT_CLIENTS` yet and reports from setups other than the example. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Used by
 
 See [`USERS.md`](USERS.md). Using it? Add yourself with a pull request.

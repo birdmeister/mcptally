@@ -1,0 +1,17 @@
+name: Client not recognised
+description: An MCP client shows up as "other"
+labels: [enhancement, good first issue]
+body:
+  - type: input
+    id: client
+    attributes:
+      label: Client name
+    validations:
+      required: true
+  - type: textarea
+    id: marker
+    attributes:
+      label: Where it identifies itself
+      description: The User-Agent, Signature-Agent or clientInfo.name it sends (no tokens, no IP addresses).
+    validations:
+      required: true

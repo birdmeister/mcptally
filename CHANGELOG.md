@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- PyPI classifiers for the supported Python versions, the licence and `py.typed`, so the
+  "Python" badge in the README shows the versions.
+- `CONTRIBUTING.md` and issue templates.
+
 ## 0.1.2
 
 - README: dashboard screenshot, badges, example alert rules and a list of users (`USERS.md`).
