@@ -1,0 +1,123 @@
+# mcptally
+
+Privacy-first usage metrics for MCP servers, on OpenTelemetry, Prometheus and Grafana.
+
+mcptally counts the tool calls of your [MCP](https://modelcontextprotocol.io) server: per tool,
+per client (Claude, ChatGPT, Cursor, scripts, ...) and per dimension you declare yourself, with
+error rates and latency. It never exports arguments, results, error messages, IP addresses or
+user agents.
+
+It is a thin layer over what you may already run: the MCP Python SDK emits an OpenTelemetry span
+per message, mcptally labels and filters those spans, an OpenTelemetry Collector turns them into
+Prometheus metrics, and a Grafana dashboard shows them. No new database, no SaaS.
+
+## Why
+
+- **Know who uses your server.** A stateless HTTP server rarely sees the `initialize` handshake in
+  the same request as the tool call, so mcptally reads the client from the `User-Agent` and
+  `Signature-Agent` headers too.
+- **Know what is asked, without storing it.** You classify a call into a closed set of
+  categories. The arguments are read to classify, never exported.
+- **Two layers of allowlisting.** The exporter in your process drops everything outside the
+  allowlist; the collector config does it again. A bug in one layer is not a leak.
+
+## Quick start
+
+Requires the MCP Python SDK 2.3 or later (`mcp.server.mcpserver.MCPServer`) and an HTTP
+transport.
+
+```bash
+pip install "mcptally[mcp]"
+```
+
+```python
+from mcp.server.mcpserver import MCPServer
+from mcptally import Tally, ToolCall
+
+
+def describe(call: ToolCall) -> dict[str, str]:
+    query = str(call.arguments.get("query", ""))
+    return {"category": "barcode" if query.isdigit() else "text"}
+
+
+tally = Tally(
+    "my-mcp-server",
+    dimensions={"category": {"barcode", "text"}},
+    describe=describe,
+)
+server = MCPServer("my-server", middleware=[tally.middleware()])
+
+# ... your tools ...
+
+tally.start(version="1.4.0")  # needs OTEL_EXPORTER_OTLP_ENDPOINT, e.g. http://otel-collector:4318
+```
+
+Then run the collector with [`collector/config.yml`](collector/config.yml), let Prometheus scrape
+it on port 8889, and import [`dashboards/mcptally.json`](dashboards/mcptally.json) into Grafana.
+
+### Try it locally
+
+```bash
+docker compose -f examples/docker-compose.yml up -d
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 uv run python examples/server.py
+uv run python examples/client.py
+```
+
+Open Grafana on <http://localhost:3000> and pick the dashboard "MCP usage (mcptally)". Metrics
+appear after about 30 seconds.
+
+## What is exported
+
+Only `tools/call` server spans, and on them only:
+
+| Attribute | Source |
+| --- | --- |
+| `mcp.method.name`, `mcp.protocol.version`, `gen_ai.tool.name`, `gen_ai.operation.name` | MCP SDK |
+| `error.type` | MCP SDK: `tool_error`, a JSON-RPC code or an exception type, never its message |
+| `network.transport` | mcptally |
+| `mcptally.client` | mcptally: a label from the client rules, else `other` |
+| `mcptally.<dimension>` | your `describe()`, a value from the declared set, else `other` |
+
+Resource attributes: `service.name`, `service.version`, `deployment.environment.name`.
+
+Never exported: arguments, results, error messages, exception events, IP addresses, user agents,
+session ids, JSON-RPC request ids, and spans of other methods (`initialize`, `tools/list`, ...).
+
+Declarations are bounded to keep metrics cheap: at most 8 dimensions of at most 100 values each,
+values of letters, digits, `_`, `.` and `-`.
+
+## Configuration
+
+| Setting | Effect |
+| --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where spans go (OTLP over HTTP). Without it, `start()` does nothing |
+| `MCPTALLY=off` | Disable export |
+| `DEPLOYMENT_ENVIRONMENT` | `deployment.environment.name`, default `production` |
+| `Tally(clients=...)` | Your own `(marker, label)` rules; the first marker found in the User-Agent, Signature-Agent or clientInfo name wins |
+
+A new dimension also needs a line under `connectors.spanmetrics.dimensions` in the collector
+config, or it will not become a Prometheus label.
+
+`start()` installs a global tracer provider, or, if your application already set an SDK tracer
+provider, adds its exporter to that one. `stop()` flushes mcptally's export and never shuts down
+your own provider.
+
+## Limits
+
+- Python SDK only, version 2.3 or later. The SDK marks its middleware API as provisional, so a
+  minor SDK release may need a mcptally update.
+- Telemetry never breaks a call: a failing `describe()`, exporter or collector costs the metric,
+  not the request. Export runs in a background thread.
+- History is as long as your Prometheus retention.
+
+## Development
+
+```bash
+uv sync
+uv run pytest        # the collector test needs Docker, and is skipped without it
+uv run ruff check . && uv run ruff format --check .
+```
+
+## License
+
+MIT

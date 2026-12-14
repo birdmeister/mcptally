@@ -1,0 +1,84 @@
+# OpenTelemetry Collector for mcptally.
+#
+# The app already applies the allowlist (mcptally.AllowlistExporter); this is
+# the second layer, plus the conversion from spans to metrics. Prometheus
+# scrapes :8889. No traces are stored: what this measures is usage, and that is
+# counts.
+#
+# Added a dimension in your Tally? Add `mcptally.<name>` under
+# connectors.spanmetrics.dimensions below. The allowlist regex already admits
+# any `mcptally.*` attribute.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+  transform/allowlist:
+    error_mode: ignore
+    trace_statements:
+      - context: resource
+        statements:
+          - keep_matching_keys(resource.attributes, "^(service\\.name|service\\.version|deployment\\.environment\\.name)$")
+      - context: scope
+        statements:
+          - delete_matching_keys(scope.attributes, ".*")
+      - context: span
+        statements:
+          # Names that must never stay, even if the allowlist below is widened.
+          - delete_key(span.attributes, "client.address")
+          - delete_key(span.attributes, "http.client.ip")
+          - delete_key(span.attributes, "user_agent.original")
+          - delete_key(span.attributes, "mcp.session.id")
+          - delete_key(span.attributes, "jsonrpc.request.id")
+          - keep_matching_keys(span.attributes, "^(mcp\\.method\\.name|mcp\\.protocol\\.version|gen_ai\\.tool\\.name|gen_ai\\.operation\\.name|error\\.type|network\\.transport|mcptally\\.[a-z][a-z0-9_]*)$")
+          # An error message can carry user input.
+          - set(span.status.message, "")
+          - set(span.name, Concat([span.attributes["mcp.method.name"], span.attributes["gen_ai.tool.name"]], " ")) where span.attributes["gen_ai.tool.name"] != nil
+      - context: spanevent
+        statements:
+          - set(spanevent.name, "redacted")
+          - delete_matching_keys(spanevent.attributes, ".*")
+  filter/tool_calls_only:
+    error_mode: ignore
+    traces:
+      span:
+        - span.attributes["mcp.method.name"] != "tools/call"
+
+connectors:
+  spanmetrics:
+    namespace: mcp
+    histogram:
+      explicit:
+        buckets: [50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s, 10s]
+    dimensions:
+      - name: gen_ai.tool.name
+      - name: error.type
+      - name: mcptally.client
+      - name: mcptally.category
+    resource_metrics_key_attributes:
+      - service.name
+      - service.version
+      - deployment.environment.name
+    metrics_flush_interval: 15s
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_constant_labels:
+      included:
+        - "*"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/tool_calls_only, transform/allowlist]
+      exporters: [spanmetrics]
+    metrics:
+      receivers: [spanmetrics]
+      exporters: [prometheus]
