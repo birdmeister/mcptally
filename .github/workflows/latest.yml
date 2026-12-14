@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --upgrade
       - name: Versions under test
         run: uv pip list | grep -iE "^(mcp|mcp-types|opentelemetry)"
