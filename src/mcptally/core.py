@@ -22,12 +22,15 @@ import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from opentelemetry import trace
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.trace import SpanKind, Status
+
+if TYPE_CHECKING:  # the MCP SDK is an optional dependency
+    from mcp.server.context import ServerMiddleware
 
 logger = logging.getLogger("mcptally")
 
@@ -161,7 +164,7 @@ class Tally:
             attrs[PREFIX + name] = value if value in allowed else OTHER
         return attrs
 
-    def middleware(self) -> Callable[[Any, Any], Any]:
+    def middleware(self) -> ServerMiddleware[Any]:
         """Server middleware for the MCP SDK: `MCPServer(..., middleware=[tally.middleware()])`.
 
         It must run inside the SDK's OpenTelemetryMiddleware, which is first in
