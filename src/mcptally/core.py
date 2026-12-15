@@ -177,7 +177,15 @@ class Tally:
 
         It runs inside the SDK's OpenTelemetryMiddleware, which is first in the
         list. The server is asked for its tools: a `tools/call` for any other name
-        is exported as `other`, because the caller chooses that name."""
+        is exported as `other`, because the caller chooses that name.
+
+        Raises TypeError for any other server, such as the standalone `fastmcp`
+        package: its middleware API differs and every tool call would fail."""
+        from mcp.server.mcpserver import MCPServer
+
+        if not isinstance(server, MCPServer):
+            kind = f"{type(server).__module__}.{type(server).__qualname__}"
+            raise TypeError(f"mcptally attaches to mcp.server.mcpserver.MCPServer, not {kind}")
 
         async def tally_middleware(ctx: Any, call_next: Any) -> Any:
             if getattr(ctx, "method", None) == TOOL_CALL:
