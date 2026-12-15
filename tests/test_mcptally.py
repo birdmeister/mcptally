@@ -17,13 +17,14 @@ from mcp.client.client import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from opentelemetry import trace
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, Status, StatusCode
 
 from mcptally import OTHER, Tally, ToolCall
-from mcptally.core import CLIENT_ATTRIBUTE, redact
+from mcptally.core import CLIENT_ATTRIBUTE, TOOL_CALL, redact
 
 SECRET = "VERYSECRETSEARCHTERM"
 
@@ -44,7 +45,8 @@ TALLY = Tally(
 
 
 def _server(tally: Tally = TALLY) -> MCPServer:
-    server = MCPServer("test", middleware=[tally.middleware()])
+    server = MCPServer("test")
+    tally.attach(server)
 
     @server.tool()
     def search(query: str) -> str:
@@ -125,6 +127,35 @@ class TestARealCall:
         assert attrs["mcptally.category"] == "barcode"
         assert attrs["mcptally.region"] == "eu"
         assert "mcp.protocol.version" in attrs
+
+    async def test_an_unknown_tool_name_is_other_and_never_exported(
+        self, spans: InMemorySpanExporter
+    ) -> None:
+        hostile = f"{SECRET} jan@example.com"
+        result = await _call(hostile, {"query": "x"})
+        assert result.is_error
+        [span] = spans.get_finished_spans()
+        assert span.name == "tools/call other"
+        assert span.attributes["gen_ai.tool.name"] == OTHER
+        assert hostile not in _everything_in(span)
+        assert SECRET not in _everything_in(span)
+
+    async def test_a_failing_tool_lookup_fails_closed(
+        self, spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = MCPServer.list_tools
+
+        async def boom(self: MCPServer) -> Any:
+            # Only the middleware's lookup, inside a tools/call span, fails.
+            span = trace.get_current_span()
+            if getattr(span, "name", "").startswith(TOOL_CALL):
+                raise RuntimeError("no tools for you")
+            return await real(self)
+
+        monkeypatch.setattr(MCPServer, "list_tools", boom)
+        await _call("search", {"query": "x"})
+        [span] = spans.get_finished_spans()
+        assert span.attributes["gen_ai.tool.name"] == OTHER
 
     async def test_an_unknown_client_is_other(self, spans: InMemorySpanExporter) -> None:
         await _call("search", {"query": "milk"}, user_agent="SomethingNew/1.0")
