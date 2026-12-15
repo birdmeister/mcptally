@@ -152,7 +152,9 @@ your own provider.
 
 ## Limits
 
-- Python SDK only, version 2.3 or later. The SDK marks its middleware API as provisional, so a
+- Python SDK only, version 2.3 or later: `MCPServer` from the `mcp` package. The standalone
+  `fastmcp` package has its own middleware API and is not supported; `attach()` raises
+  `TypeError` for it. The SDK marks its middleware API as provisional, so a
   minor SDK release may need a mcptally update.
 - Telemetry never breaks a call: a failing `describe()`, exporter or collector costs the metric,
   not the request. Export runs in a background thread.

@@ -352,3 +352,12 @@ class TestStart:
         monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
         monkeypatch.setenv("MCPTALLY", "off")
         assert Tally("s").start() is False
+
+
+def test_attach_rejects_a_server_that_is_not_the_sdks():
+    class NotTheSdk:
+        middleware: list[Any] = []
+
+    with pytest.raises(TypeError, match="MCPServer"):
+        Tally("t").attach(NotTheSdk())  # type: ignore[arg-type]
+    assert NotTheSdk.middleware == []

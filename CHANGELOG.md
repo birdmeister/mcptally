@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `Tally.attach()` raises `TypeError` for a server that is not the SDK's `MCPServer`. With the
+  standalone `fastmcp` package it used to attach silently and then fail every tool call.
+
 ## 0.2.0
 
 - Two more client markers in `DEFAULT_CLIENTS`: `mistral` (Mistral's connector client sends
