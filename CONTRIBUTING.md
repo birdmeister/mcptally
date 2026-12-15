@@ -7,6 +7,8 @@ allowlist in the README ("What is exported") needs a reason that is stronger tha
 useful", and it has to be added to the exporter and the collector config together. Report a
 leak privately, see [`SECURITY.md`](SECURITY.md).
 
+**Write issues, pull requests and comments in English**, so everyone can follow along.
+
 ## Setup
 
 ```bash
