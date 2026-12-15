@@ -158,11 +158,16 @@ class Tally:
         if self.describe is not None:
             try:
                 described = self.describe(call) or {}
+                if not isinstance(described, Mapping):
+                    raise TypeError(
+                        f"describe() returned {type(described).__name__}, not a mapping"
+                    )
             except Exception:
+                described = {}
                 logger.warning("mcptally: describe() failed", exc_info=False)
         for name, allowed in self.dimensions.items():
             value = described.get(name, OTHER)
-            attrs[PREFIX + name] = value if value in allowed else OTHER
+            attrs[PREFIX + name] = value if isinstance(value, str) and value in allowed else OTHER
         return attrs
 
     def attach(self, server: MCPServer[Any]) -> None:
@@ -250,6 +255,7 @@ class Tally:
             if isinstance(current, TracerProvider):
                 # The app has its own tracing: join it. A global provider can be set
                 # only once, so setting ours would silently send nothing anywhere.
+                logger.info("mcptally: joining the app's tracer provider; its resource is used")
                 current.add_span_processor(processor)
                 self._provider = processor
                 return True

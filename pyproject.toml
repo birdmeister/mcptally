@@ -32,10 +32,10 @@ Issues = "https://github.com/birdmeister/mcptally/issues"
 Changelog = "https://github.com/birdmeister/mcptally/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.3"]
+mcp = ["mcp>=2.3,<3"]
 
 [dependency-groups]
-dev = ["mcp>=2.3", "pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "uvicorn>=0.30", "pyyaml>=6"]
+dev = ["mcp>=2.3,<3", "pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "uvicorn>=0.30", "pyyaml>=6"]
 
 [build-system]
 requires = ["hatchling>=1.26"]
