@@ -19,7 +19,7 @@ processors:
     check_interval: 1s
     limit_mib: 128
   transform/allowlist:
-    error_mode: ignore
+    error_mode: propagate
     trace_statements:
       - context: resource
         statements:

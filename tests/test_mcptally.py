@@ -203,6 +203,19 @@ class TestClosedSets:
         tally = Tally("s", dimensions={"n": {"1"}}, describe=lambda call: {"n": 1})
         assert tally.attributes_for(ToolCall("search"))["mcptally.n"] == OTHER
 
+    def test_an_unhashable_value_becomes_other_and_keeps_the_rest(self) -> None:
+        tally = Tally(
+            "s", dimensions={"n": {"a"}, "m": {"b"}}, describe=lambda c: {"n": ["a"], "m": "b"}
+        )
+        attrs = tally.attributes_for(ToolCall("search"))
+        assert attrs["mcptally.n"] == OTHER
+        assert attrs["mcptally.m"] == "b"
+        assert CLIENT_ATTRIBUTE in attrs
+
+    def test_describe_returning_a_non_mapping_becomes_other(self) -> None:
+        tally = Tally("s", dimensions={"n": {"a"}}, describe=lambda call: ["a"])  # type: ignore[arg-type,return-value]
+        assert tally.attributes_for(ToolCall("search"))["mcptally.n"] == OTHER
+
     @pytest.mark.parametrize(
         "dimensions",
         [

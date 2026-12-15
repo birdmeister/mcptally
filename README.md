@@ -117,12 +117,26 @@ values of letters, digits, `_`, `.` and `-`.
 | `DEPLOYMENT_ENVIRONMENT` | `deployment.environment.name`, default `production` |
 | `Tally(clients=...)` | Your own `(marker, label)` rules; the first marker found in the User-Agent, Signature-Agent or clientInfo name wins |
 
+`start()` joining an existing tracer provider uses that provider's resource, so `service_name`,
+`version` and `environment` are then ignored.
+
 A new dimension also needs a line under `connectors.span_metrics.dimensions` in the collector
 config, or it will not become a Prometheus label.
 
 `start()` installs a global tracer provider, or, if your application already set an SDK tracer
 provider, adds its exporter to that one. `stop()` flushes mcptally's export and never shuts down
 your own provider.
+
+## Running it in production
+
+- **The collector's OTLP receiver has no authentication.** Anyone who can reach port 4318 can
+  inject spans, and so metrics. Keep it on a private network, put it behind a reverse proxy
+  with TLS, or add an auth extension (for example `bearertokenauth`) and send the header from
+  the app with `OTEL_EXPORTER_OTLP_HEADERS`.
+- **`examples/docker-compose.yml` is for trying it out.** Its ports are bound to `127.0.0.1`
+  and Grafana runs with anonymous Admin. Do not expose it as is.
+- **`mcptally.client` is a statistic, not an identity.** It comes from the User-Agent, which
+  the client chooses. Do not base access decisions on it.
 
 ## Limits
 

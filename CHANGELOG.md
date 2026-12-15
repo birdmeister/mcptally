@@ -5,6 +5,12 @@
 - **Security:** the tool name is chosen by the caller and was exported as sent, so a call to a
   tool the server does not have could put arbitrary text in the telemetry and create unbounded
   metric series (#10). A name that is not one of the server's tools is now exported as `other`.
+- A non-string value (or a non-mapping result) from `describe()` becomes `other` for that
+  dimension; it no longer drops `mcptally.client` and the other dimensions of the call (#11).
+- Collector: `transform/allowlist` uses `error_mode: propagate`, so a failing statement drops the
+  batch visibly instead of passing spans on unfiltered.
+- `mcp>=2.3,<3`: the SDK's middleware API is provisional.
+- README: securing the collector and the example stack, and the limits of the client label (#12).
 - **Breaking:** `Tally.middleware()` is replaced by `tally.attach(server)`, which needs the
   server to know its tools. Replace `MCPServer(..., middleware=[tally.middleware()])` with
   `server = MCPServer(...)` and `tally.attach(server)`.
