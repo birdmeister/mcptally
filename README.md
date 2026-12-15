@@ -140,7 +140,7 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Contributing
 
-Issues and pull requests are welcome, especially client markers for MCP clients that are not
+Issues and pull requests are welcome (in English), especially client markers for MCP clients that are not
 in `DEFAULT_CLIENTS` yet and reports from setups other than the example. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

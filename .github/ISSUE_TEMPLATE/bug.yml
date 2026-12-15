@@ -2,6 +2,9 @@ name: Bug or setup problem
 description: Something does not work, or the example does not run
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: Please write in English.
   - type: textarea
     id: what
     attributes:
