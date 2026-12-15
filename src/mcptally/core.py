@@ -62,6 +62,8 @@ DEFAULT_CLIENTS: tuple[tuple[str, str], ...] = (
     ("chatgpt", "chatgpt"),
     ("openai", "chatgpt"),
     ("cursor", "cursor"),
+    ("mistral", "mistral"),
+    ("codex", "codex"),
     ("muse-personalagent", "muse"),
     ("muse.ai", "muse"),
     ("curl/", "script"),
