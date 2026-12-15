@@ -162,6 +162,20 @@ class TestARealCall:
         [span] = spans.get_finished_spans()
         assert span.attributes[CLIENT_ATTRIBUTE] == OTHER
 
+    @pytest.mark.parametrize(
+        ("user_agent", "label"),
+        [
+            ("MistralAI-MCPClient/1.0", "mistral"),
+            ("codex-mcp-client/0.177.4", "codex"),
+        ],
+    )
+    async def test_a_known_client_gets_its_own_label(
+        self, spans: InMemorySpanExporter, user_agent: str, label: str
+    ) -> None:
+        await _call("search", {"query": "milk"}, user_agent=user_agent)
+        [span] = spans.get_finished_spans()
+        assert span.attributes[CLIENT_ATTRIBUTE] == label
+
     async def test_an_exception_keeps_its_type_not_its_message(
         self, spans: InMemorySpanExporter
     ) -> None:

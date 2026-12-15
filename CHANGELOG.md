@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Two more client markers in `DEFAULT_CLIENTS`: `mistral` (Mistral's connector client sends
+  `MistralAI-MCPClient/1.0`) and `codex` (`codex-mcp-client/<version>`). Both were seen in the
+  logs of a production server; without them they were exported as `other`.
 - **Security:** the tool name is chosen by the caller and was exported as sent, so a call to a
   tool the server does not have could put arbitrary text in the telemetry and create unbounded
   metric series (#10). A name that is not one of the server's tools is now exported as `other`.
