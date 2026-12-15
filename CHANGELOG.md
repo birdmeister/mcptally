@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - `Tally.attach()` raises `TypeError` for a server that is not the SDK's `MCPServer`. With the
   standalone `fastmcp` package it used to attach silently and then fail every tool call.
