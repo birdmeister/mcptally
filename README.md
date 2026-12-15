@@ -32,6 +32,16 @@ Prometheus metrics, and a Grafana dashboard shows them. No new database, no SaaS
 - **Two layers of allowlisting.** The exporter in your process drops everything outside the
   allowlist; the collector config does it again. A bug in one layer is not a leak.
 
+## Why not just export the SDK's spans?
+
+The MCP SDK's spans are a good start, but exporting them as they are sends more than usage:
+the exception message in the span status and the exception event (which can contain what the
+user typed), the JSON-RPC request id, and the tool name exactly as the caller wrote it, even
+for a tool that does not exist. mcptally keeps the counts and drops the rest: only `tools/call`
+spans, only allowlisted attributes, and every value from a closed set. If all you want to know
+is who calls which tool, how often, how fast and how often it fails, that is all you need to
+export.
+
 ## Quick start
 
 Requires the MCP Python SDK 2.3 or later (`mcp.server.mcpserver.MCPServer`) and an HTTP
