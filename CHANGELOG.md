@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Two more client markers in `DEFAULT_CLIENTS`: `mistral` (Mistral's connector client sends
   `MistralAI-MCPClient/1.0`) and `codex` (`codex-mcp-client/<version>`). Both were seen in the
