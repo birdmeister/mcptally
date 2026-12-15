@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Security:** the tool name is chosen by the caller and was exported as sent, so a call to a
+  tool the server does not have could put arbitrary text in the telemetry and create unbounded
+  metric series (#10). A name that is not one of the server's tools is now exported as `other`.
+- **Breaking:** `Tally.middleware()` is replaced by `tally.attach(server)`, which needs the
+  server to know its tools. Replace `MCPServer(..., middleware=[tally.middleware()])` with
+  `server = MCPServer(...)` and `tally.attach(server)`.
+
 ## 0.1.4
 
 - `mcptally.__version__` reported 0.1.2 in 0.1.3; it now matches the package version, and a

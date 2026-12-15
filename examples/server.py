@@ -24,7 +24,8 @@ tally = Tally(
     dimensions={"category": {"barcode", "short", "long"}},
     describe=describe,
 )
-server = MCPServer("example", middleware=[tally.middleware()])
+server = MCPServer("example")
+tally.attach(server)
 
 
 @server.tool()

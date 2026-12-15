@@ -56,7 +56,8 @@ tally = Tally(
     dimensions={"category": {"barcode", "text"}},
     describe=describe,
 )
-server = MCPServer("my-server", middleware=[tally.middleware()])
+server = MCPServer("my-server")
+tally.attach(server)
 
 # ... your tools ...
 
@@ -92,7 +93,8 @@ Only `tools/call` server spans, and on them only:
 
 | Attribute | Source |
 | --- | --- |
-| `mcp.method.name`, `mcp.protocol.version`, `gen_ai.tool.name`, `gen_ai.operation.name` | MCP SDK |
+| `mcp.method.name`, `mcp.protocol.version`, `gen_ai.operation.name` | MCP SDK |
+| `gen_ai.tool.name` | MCP SDK: the name of a tool your server has, else `other` (the caller chooses the name, so an unknown one is never exported) |
 | `error.type` | MCP SDK: `tool_error`, a JSON-RPC code or an exception type, never its message |
 | `network.transport` | mcptally |
 | `mcptally.client` | mcptally: a label from the client rules, else `other` |

@@ -6,7 +6,8 @@ semantic conventions). mcptally adds:
 
 1. A middleware that puts a client label and your own dimensions on the span of
    each `tools/call`. Every value comes from a closed set you declare; anything
-   else becomes `other`. Arguments are read to classify a call, never stored.
+   else becomes `other`, and so does the name of a tool the server does not have
+   (the caller chooses it). Arguments are read to classify a call, never stored.
 2. An exporter that drops every span that is not a `tools/call`, and every
    attribute, event, link and status message outside the allowlist, before
    anything leaves the process.
@@ -30,7 +31,7 @@ from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.trace import SpanKind, Status
 
 if TYPE_CHECKING:  # the MCP SDK is an optional dependency
-    from mcp.server.context import ServerMiddleware
+    from mcp.server.mcpserver import MCPServer
 
 logger = logging.getLogger("mcptally")
 
@@ -164,29 +165,38 @@ class Tally:
             attrs[PREFIX + name] = value if value in allowed else OTHER
         return attrs
 
-    def middleware(self) -> ServerMiddleware[Any]:
-        """Server middleware for the MCP SDK: `MCPServer(..., middleware=[tally.middleware()])`.
+    def attach(self, server: MCPServer[Any]) -> None:
+        """Add the middleware to an MCP SDK server: `tally.attach(server)`.
 
-        It must run inside the SDK's OpenTelemetryMiddleware, which is first in
-        the list by default."""
+        It runs inside the SDK's OpenTelemetryMiddleware, which is first in the
+        list. The server is asked for its tools: a `tools/call` for any other name
+        is exported as `other`, because the caller chooses that name."""
 
         async def tally_middleware(ctx: Any, call_next: Any) -> Any:
             if getattr(ctx, "method", None) == TOOL_CALL:
-                self._annotate(ctx)
+                await self._annotate(ctx, server)
             return await call_next(ctx)
 
-        return tally_middleware
+        server.middleware.append(tally_middleware)
 
-    def _annotate(self, ctx: Any) -> None:
+    async def _annotate(self, ctx: Any, server: MCPServer[Any]) -> None:
+        span = trace.get_current_span()
+        if not span.is_recording():
+            return
+        params = ctx.params or {}
+        tool = params.get("name")
         try:
-            span = trace.get_current_span()
-            if not span.is_recording():
-                return
-            params = ctx.params or {}
+            known = tool in {t.name for t in await server.list_tools()}
+        except Exception:
+            logger.warning("mcptally: listing tools failed", exc_info=False)
+            known = False  # fail closed: an unverified name is not exported
+        if not known:
+            span.set_attribute("gen_ai.tool.name", OTHER)
+        try:
             request = getattr(ctx, "request", None)
             headers = getattr(request, "headers", None) or {}
             call = ToolCall(
-                tool=str(params.get("name", "")),
+                tool=str(tool or ""),
                 arguments=params.get("arguments") or {},
                 headers={k.lower(): v for k, v in headers.items()},
                 client_info_name=_client_info_name(ctx),
