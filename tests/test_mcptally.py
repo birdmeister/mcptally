@@ -194,26 +194,32 @@ class TestARealCall:
 
 class TestClosedSets:
     @pytest.mark.parametrize(
-        ("source", "value", "label"),
+        ("user_agent", "label"),
         [
-            ("headers", "Windsurf", "windsurf"),
-            ("headers", "windsurf-client", "windsurf"),
-            ("headers", "Visual Studio Code", "vscode"),
-            ("headers", "vscode", "vscode"),
-            ("headers", "Zed", "zed"),
-            ("headers", "Gemini CLI", "gemini"),
-            ("headers", "gemini-cli", "gemini"),
-            ("headers", "gemini-cli-mcp-client", "gemini"),
-            ("headers", "goose-app", "goose"),
-            ("client_info", "Goose", "goose"),
+            ("Windsurf/1.0", "windsurf"),
+            ("Zed/0.180.0", "zed"),
+            ("goose/1.0", "goose"),
+            ("optimized-client", OTHER),
+            ("authorized", OTHER),
         ],
     )
-    def test_recognises_more_mcp_clients(self, source: str, value: str, label: str) -> None:
-        call = (
-            ToolCall("search", headers={"signature-agent": value})
-            if source == "headers"
-            else ToolCall("search", client_info_name=value)
-        )
+    def test_recognises_more_mcp_clients_from_headers(self, user_agent: str, label: str) -> None:
+        call = ToolCall("search", headers={"user-agent": user_agent})
+        assert TALLY.client_label(call) == label
+
+    @pytest.mark.parametrize(
+        ("client_info_name", "label"),
+        [
+            ("windsurf-client", "windsurf"),
+            ("Visual Studio Code", "vscode"),
+            ("gemini-cli-mcp-client", "gemini"),
+            ("goose", "goose"),
+        ],
+    )
+    def test_recognises_more_mcp_clients_from_client_info(
+        self, client_info_name: str, label: str
+    ) -> None:
+        call = ToolCall("search", client_info_name=client_info_name)
         assert TALLY.client_label(call) == label
 
     def test_a_value_outside_its_set_becomes_other(self) -> None:
