@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Recognise Windsurf, VS Code, Zed, Gemini CLI and Goose MCP client markers.
 
