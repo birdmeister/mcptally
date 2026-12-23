@@ -193,6 +193,37 @@ class TestARealCall:
 
 
 class TestClosedSets:
+    @pytest.mark.parametrize(
+        ("user_agent", "label"),
+        [
+            ("Windsurf/1.0", "windsurf"),
+            ("Zed/0.180.0", "zed"),
+            ("goose/1.0", "goose"),
+            ("optimized-client", OTHER),
+            ("authorized", OTHER),
+        ],
+    )
+    def test_recognises_more_mcp_clients_from_headers(self, user_agent: str, label: str) -> None:
+        call = ToolCall("search", headers={"user-agent": user_agent})
+        assert TALLY.client_label(call) == label
+
+    @pytest.mark.parametrize(
+        ("client_info_name", "label"),
+        [
+            ("windsurf-client", "windsurf"),
+            ("Visual Studio Code", "vscode"),
+            ("Zed", "zed"),
+            ("gemini-cli-mcp-client", "gemini"),
+            ("goose", "goose"),
+            ("zed-optimizer", OTHER),
+        ],
+    )
+    def test_recognises_more_mcp_clients_from_client_info(
+        self, client_info_name: str, label: str
+    ) -> None:
+        call = ToolCall("search", client_info_name=client_info_name)
+        assert TALLY.client_label(call) == label
+
     def test_a_value_outside_its_set_becomes_other(self) -> None:
         tally = Tally(
             "s",

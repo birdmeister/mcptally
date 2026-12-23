@@ -66,6 +66,11 @@ DEFAULT_CLIENTS: tuple[tuple[str, str], ...] = (
     ("codex", "codex"),
     ("muse-personalagent", "muse"),
     ("muse.ai", "muse"),
+    ("windsurf", "windsurf"),
+    ("visual studio code", "vscode"),
+    ("zed/", "zed"),
+    ("gemini-cli", "gemini"),
+    ("goose", "goose"),
     ("curl/", "script"),
     ("wget/", "script"),
     ("python-requests", "script"),
@@ -151,6 +156,8 @@ class Tally:
         for marker, label in self.clients:
             if marker in seen:
                 return label
+        if call.client_info_name.strip().lower() == "zed" and "zed" in self.client_labels:
+            return "zed"
         return OTHER
 
     def attributes_for(self, call: ToolCall) -> dict[str, str]:

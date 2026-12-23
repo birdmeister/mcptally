@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Recognise Windsurf, VS Code, Zed, Gemini CLI and Goose MCP client markers.
+
 ## 0.2.1
 
 - `Tally.attach()` raises `TypeError` for a server that is not the SDK's `MCPServer`. With the
