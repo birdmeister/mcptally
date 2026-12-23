@@ -212,8 +212,10 @@ class TestClosedSets:
         [
             ("windsurf-client", "windsurf"),
             ("Visual Studio Code", "vscode"),
+            ("Zed", "zed"),
             ("gemini-cli-mcp-client", "gemini"),
             ("goose", "goose"),
+            ("zed-optimizer", OTHER),
         ],
     )
     def test_recognises_more_mcp_clients_from_client_info(
