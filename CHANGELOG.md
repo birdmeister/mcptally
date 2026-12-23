@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Claude Code gets its own client label, `claude-code`, and Codex behind OpenAI's connector
   (`openai-mcp/1.0.0 (Codex)`) is counted as `codex` (#33). Your series move: part of `claude`
