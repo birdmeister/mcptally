@@ -57,13 +57,16 @@ CORE_ATTRIBUTES = frozenset(
 # (marker, label): the first marker found in the User-Agent, Signature-Agent or
 # clientInfo.name (lower-cased) wins. Order matters.
 DEFAULT_CLIENTS: tuple[tuple[str, str], ...] = (
+    # Coding agents first: their names contain those of the chat assistants
+    # ("claude-code/2.1", "openai-mcp/1.0.0 (Codex)").
+    ("claude-code", "claude-code"),
+    ("codex", "codex"),
     ("claude", "claude"),
     ("anthropic", "claude"),
     ("chatgpt", "chatgpt"),
     ("openai", "chatgpt"),
     ("cursor", "cursor"),
     ("mistral", "mistral"),
-    ("codex", "codex"),
     ("muse-personalagent", "muse"),
     ("muse.ai", "muse"),
     ("windsurf", "windsurf"),

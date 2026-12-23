@@ -208,6 +208,21 @@ class TestClosedSets:
         assert TALLY.client_label(call) == label
 
     @pytest.mark.parametrize(
+        ("user_agent", "label"),
+        [
+            ("Claude-User", "claude"),
+            ("claude-code/2.1.353 (sdk-cli)", "claude-code"),
+            ("claude-code/2.1.346 (claude-vscode, agent-sdk/0.3.346)", "claude-code"),
+            ("openai-mcp/1.0.0", "chatgpt"),
+            ("openai-mcp/1.0.0 (Codex)", "codex"),
+            ("codex-mcp-client/0.179.0", "codex"),
+        ],
+    )
+    def test_a_coding_agent_is_not_the_chat_assistant(self, user_agent: str, label: str) -> None:
+        call = ToolCall("search", headers={"user-agent": user_agent})
+        assert TALLY.client_label(call) == label
+
+    @pytest.mark.parametrize(
         ("client_info_name", "label"),
         [
             ("windsurf-client", "windsurf"),

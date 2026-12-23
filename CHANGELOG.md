@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Claude Code gets its own client label, `claude-code`, and Codex behind OpenAI's connector
+  (`openai-mcp/1.0.0 (Codex)`) is counted as `codex` (#33). Your series move: part of `claude`
+  becomes `claude-code` and part of `chatgpt` becomes `codex`. Servers that pass their own
+  `clients` are not affected.
+
 ## 0.3.0
 
 - Recognise Windsurf, VS Code, Zed, Gemini CLI and Goose MCP client markers.
