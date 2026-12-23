@@ -6,6 +6,9 @@
   (`openai-mcp/1.0.0 (Codex)`) is counted as `codex` (#33). Your series move: part of `claude`
   becomes `claude-code` and part of `chatgpt` becomes `codex`. Servers that pass their own
   `clients` are not affected.
+- `MCPTALLY_LOG_UNKNOWN_CLIENTS=1` logs the names of clients counted as `other`, so you know which
+  marker to add (#36). Off by default, and only to your own log: nothing is added to what is
+  exported.
 
 ## 0.3.0
 

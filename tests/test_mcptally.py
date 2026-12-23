@@ -24,7 +24,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind, Status, StatusCode
 
 from mcptally import OTHER, Tally, ToolCall
-from mcptally.core import CLIENT_ATTRIBUTE, TOOL_CALL, redact
+from mcptally.core import CLIENT_ATTRIBUTE, MAX_UNKNOWN_CLIENTS, TOOL_CALL, redact
 
 SECRET = "VERYSECRETSEARCHTERM"
 
@@ -301,6 +301,87 @@ def _raw_span(attributes: dict[str, Any], kind: SpanKind = SpanKind.SERVER) -> R
         span.set_status(Status(StatusCode.ERROR, SECRET))
     [raw] = memory.get_finished_spans()
     return raw
+
+
+class TestUnknownClientLog:
+    @pytest.fixture
+    def on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("MCPTALLY_LOG_UNKNOWN_CLIENTS", "1")
+
+    @staticmethod
+    def _log(tally: Tally, user_agent: str = "", client_info_name: str = "") -> None:
+        tally._log_unknown_client(
+            ToolCall("search", {}, {"user-agent": user_agent}, client_info_name)
+        )
+
+    async def test_off_by_default(
+        self,
+        spans: InMemorySpanExporter,
+        caplog: pytest.LogCaptureFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("MCPTALLY_LOG_UNKNOWN_CLIENTS", raising=False)
+        await _call("search", {"query": "x"}, user_agent="my-agent/1.0", tally=Tally("s"))
+        assert spans.get_finished_spans()
+        assert "my-agent" not in caplog.text
+
+    async def test_a_real_call_is_logged_once_and_not_exported(
+        self, spans: InMemorySpanExporter, caplog: pytest.LogCaptureFixture, on: None
+    ) -> None:
+        tally = Tally("s")
+        for _ in range(2):
+            await _call(
+                "search",
+                {"query": SECRET},
+                user_agent="my-agent/1.0 (jan@example.com)",
+                tally=tally,
+            )
+        [message] = [m for m in caplog.messages if "unknown client" in m]
+        assert 'User-Agent "my-agent/1.0"' in message
+        assert "jan" not in caplog.text
+        assert SECRET not in message
+        exported = spans.get_finished_spans()
+        assert len(exported) == 2
+        assert all("my-agent" not in _everything_in(span) for span in exported)
+
+    async def test_a_known_client_is_not_logged(
+        self, spans: InMemorySpanExporter, caplog: pytest.LogCaptureFixture, on: None
+    ) -> None:
+        await _call("search", {"query": "x"}, user_agent="Claude-User/1.0", tally=Tally("s"))
+        assert spans.get_finished_spans()
+        assert "unknown client" not in caplog.text
+
+    @pytest.mark.parametrize(
+        ("name", "logged"),
+        [
+            ("My Agent", "My Agent"),
+            ("@org/client", "@org/client"),
+            ("", ""),
+            ("jan@example.com", "?"),
+            ("a\nFAKE LOG LINE", "?"),
+            ("a\n", "?"),
+            ('a" (first seen)', "?"),
+            ("\x1b[31mred", "?"),
+            ("x" * 65, "?"),
+        ],
+    )
+    def test_a_name_is_logged_only_if_it_is_safe(
+        self, caplog: pytest.LogCaptureFixture, on: None, name: str, logged: str
+    ) -> None:
+        self._log(Tally("s"), "agent/1", name)
+        assert caplog.messages == [
+            f'mcptally: unknown client, User-Agent "agent/1", clientInfo.name "{logged}" '
+            "(first seen)"
+        ]
+
+    def test_a_client_that_rotates_its_name_cannot_flood_the_log(
+        self, caplog: pytest.LogCaptureFixture, on: None
+    ) -> None:
+        tally = Tally("s")
+        for i in range(MAX_UNKNOWN_CLIENTS + 50):
+            self._log(tally, f"agent-{i}/1")
+        assert len(caplog.messages) == MAX_UNKNOWN_CLIENTS + 1
+        assert "no more" in caplog.messages[-1]
 
 
 class TestRedaction:

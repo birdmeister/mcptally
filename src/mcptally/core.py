@@ -87,6 +87,11 @@ _VALUE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 MAX_DIMENSIONS = 8
 MAX_VALUES = 100
 
+# What may appear in the local log of unknown clients. The caller chooses these
+# names: no control characters or quotes, and an "@" only in front ("@org/client").
+_LOGGABLE = re.compile(r"@?[A-Za-z0-9_.\-/ ]{1,64}")
+MAX_UNKNOWN_CLIENTS = 100
+
 
 @dataclass(frozen=True)
 class ToolCall:
@@ -143,6 +148,7 @@ class Tally:
             raise ValueError(f"invalid client labels {bad!r}")
         self.client_labels = frozenset(labels)
         self._provider: Any = None
+        self._unknown_clients: set[tuple[str, str]] = set()
 
     @property
     def allowed_attributes(self) -> frozenset[str]:
@@ -230,8 +236,29 @@ class Tally:
             if request is not None:
                 attrs["network.transport"] = "tcp"
             span.set_attributes(attrs)
+            if attrs[CLIENT_ATTRIBUTE] == OTHER:
+                self._log_unknown_client(call)
         except Exception:
             logger.warning("mcptally: annotate failed", exc_info=False)
+
+    def _log_unknown_client(self, call: ToolCall) -> None:
+        """Opt-in, local log only: which marker is missing from the client rules."""
+        if os.environ.get("MCPTALLY_LOG_UNKNOWN_CLIENTS", "").lower() not in ("1", "on", "true"):
+            return
+        # The product only: the rest of a User-Agent can hold an email address.
+        product = call.headers.get("user-agent", "").strip().partition(" ")[0]
+        client = (_loggable(product), _loggable(call.client_info_name))
+        if client in self._unknown_clients or len(self._unknown_clients) >= MAX_UNKNOWN_CLIENTS:
+            return
+        self._unknown_clients.add(client)
+        # A warning, because Python shows nothing lower unless logging is configured.
+        logger.warning(
+            'mcptally: unknown client, User-Agent "%s", clientInfo.name "%s" (first seen)', *client
+        )
+        if len(self._unknown_clients) == MAX_UNKNOWN_CLIENTS:
+            logger.warning(
+                "mcptally: %d unknown clients logged, no more will be", MAX_UNKNOWN_CLIENTS
+            )
 
     def exporter(self, inner: SpanExporter) -> AllowlistExporter:
         return AllowlistExporter(inner, self.allowed_attributes)
@@ -304,6 +331,11 @@ def _client_info_name(ctx: Any) -> str:
         return str(params.client_info.name) if params else ""
     except Exception:
         return ""
+
+
+def _loggable(name: str) -> str:
+    """The name, or "?" if it is not safe to log."""
+    return name if not name or _LOGGABLE.fullmatch(name) else "?"
 
 
 def redact(span: ReadableSpan, allowed: frozenset[str]) -> ReadableSpan | None:
