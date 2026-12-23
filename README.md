@@ -126,6 +126,7 @@ values of letters, digits, `_`, `.` and `-`.
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Where spans go (OTLP over HTTP). Without it, `start()` does nothing |
 | `MCPTALLY=off` | Disable export |
+| `MCPTALLY_LOG_UNKNOWN_CLIENTS=1` | Log the names of clients counted as `other`, see [below](#which-clients-are-other). Default off |
 | `DEPLOYMENT_ENVIRONMENT` | `deployment.environment.name`, default `production` |
 | `Tally(clients=...)` | Your own `(marker, label)` rules; the first marker found in the User-Agent, Signature-Agent or clientInfo name wins |
 
@@ -138,6 +139,23 @@ config, or it will not become a Prometheus label.
 `start()` installs a global tracer provider, or, if your application already set an SDK tracer
 provider, adds its exporter to that one. `stop()` flushes mcptally's export and never shuts down
 your own provider.
+
+### Which clients are `other`?
+
+With `MCPTALLY_LOG_UNKNOWN_CLIENTS=1`, mcptally logs the name of each client that no rule
+matches, so you know which marker to add:
+
+```
+mcptally: unknown client, User-Agent "my-agent/1.0", clientInfo.name "my-agent" (first seen)
+```
+
+This goes to the `mcptally` logger only, never to the span or the metrics, and only while export
+is on. Each client is logged once per process, up to 100. Of the User-Agent only the first part is
+logged, and a name longer than 64 characters or with unusual characters is logged as `?`.
+
+**It writes text chosen by the caller to your own logs.** Even a short name can identify a person
+or a project, and if you ship your logs elsewhere, it goes with them. Turn it on to find a
+marker, then turn it off again.
 
 ## Running it in production
 
